@@ -1,36 +1,39 @@
-/* NovaCalc: small, dependency-free expression engine and UI controller. */
-const el = (id) => document.getElementById(id);
-const expressionEl = el('expression'), resultEl = el('result'), keypad = el('keypad');
-let expression = '', history = JSON.parse(localStorage.getItem('novacalc-history') || '[]');
+// Gallery content is kept in one data source so rendering and filtering stay maintainable.
+const images = [
+  ['Alpine Stillness','Nature','https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=900&q=85'],['Neon Circuit','Technology','https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=900&q=85'],['Quiet Curiosity','Animals','https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=900&q=85'],['Coastal Escape','Travel','https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=85'],['Morning Table','Food','https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=85'],['Concrete Poetry','Architecture','https://images.unsplash.com/photo-1487958449943-2429e8be8625?auto=format&fit=crop&w=900&q=85'],['Forest Hush','Nature','https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=900&q=85'],['Future Form','Technology','https://images.unsplash.com/photo-1488590528505-98d2b5aba04b?auto=format&fit=crop&w=900&q=85'],['Wild Grace','Animals','https://images.unsplash.com/photo-1535338454770-8be927b5a00b?auto=format&fit=crop&w=900&q=85'],['Wander Slowly','Travel','https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=900&q=85'],['Sweet Ritual','Food','https://images.unsplash.com/photo-1482049016688-2d3e1b311543?auto=format&fit=crop&w=900&q=85'],['Designed Light','Architecture','https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=900&q=85'],['Ocean Rhythm','Nature','https://images.unsplash.com/photo-1439405326854-014607f694d7?auto=format&fit=crop&w=900&q=85'],['Data Bloom','Technology','https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=900&q=85'],['Golden Eyes','Animals','https://images.unsplash.com/photo-1549366021-9f761d450615?auto=format&fit=crop&w=900&q=85'],['City Afterglow','Travel','https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=900&q=85'],['Garden Harvest','Food','https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=900&q=85'],['Glass Horizon','Architecture','https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=900&q=85'],['Desert Gold','Nature','https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=900&q=85'],['Unseen World','Technology','https://images.unsplash.com/photo-1531297484001-80022131f5a1?auto=format&fit=crop&w=900&q=85']
+].map(([title, category, src]) => ({ title, category, src }));
 
-const pretty = (value) => value.replaceAll('*', '×').replaceAll('/', '÷').replaceAll('pi', 'π');
-const format = (number) => {
-  if (!Number.isFinite(number)) throw new Error('Result is undefined');
-  const rounded = Number(number.toPrecision(12));
-  return Math.abs(rounded) >= 1e12 || (Math.abs(rounded) > 0 && Math.abs(rounded) < 1e-9) ? rounded.toExponential(8) : String(rounded);
-};
-function factorial(n) { if (!Number.isInteger(n) || n < 0 || n > 170) throw new Error('Invalid factorial'); let total = 1; for (let i = 2; i <= n; i++) total *= i; return total; }
-function evaluate(input) {
-  let exp = input.replaceAll('π','pi').replaceAll('×','*').replaceAll('÷','/').replaceAll('−','-');
-  exp = exp.replace(/(\d|\))(?=(pi|e|sin|cos|tan|log|ln|sqrt|\())/g, '$1*').replace(/(pi|e|\))(?=\d|\()/g, '$1*');
-  exp = exp.replace(/(\d+(?:\.\d+)?|\([^()]+\))!/g, 'factorial($1)').replaceAll('^', '**').replaceAll('%', '/100');
-  exp = exp.replace(/\bsin\(/g, 'sin(').replace(/\bcos\(/g, 'cos(').replace(/\btan\(/g, 'tan(').replace(/\blog\(/g, 'log(').replace(/\bln\(/g, 'ln(').replace(/\bsqrt\(/g, 'sqrt(');
-  if (!/^[0-9+\-*/().,\s*pieasincotglqrf]+$/.test(exp)) throw new Error('Invalid expression');
-  const fn = Function('sin','cos','tan','log','ln','sqrt','factorial','pi','e', `"use strict"; return (${exp})`);
-  return fn(x => Math.sin(x * Math.PI / 180), x => Math.cos(x * Math.PI / 180), x => Math.tan(x * Math.PI / 180), Math.log10, Math.log, Math.sqrt, factorial, Math.PI, Math.E);
+const grid = document.querySelector('#gallery-grid'), search = document.querySelector('#search'), lightbox = document.querySelector('#lightbox');
+let activeFilter = 'All', visibleImages = [...images], currentIndex = 0, touchStart = 0;
+
+function renderGallery() {
+  const query = search.value.trim().toLowerCase();
+  visibleImages = images.filter(image => (activeFilter === 'All' || image.category === activeFilter) && image.title.toLowerCase().includes(query));
+  grid.innerHTML = visibleImages.map((image, index) => `<article class="gallery-card" data-index="${index}" tabindex="0" role="button" aria-label="Open ${image.title}"><div class="image-loader"></div><img src="${image.src}" alt="${image.title}" loading="lazy" decoding="async"><div class="card-overlay"><p>${image.category}</p><h3>${image.title}</h3></div></article>`).join('');
+  document.querySelector('#no-results').hidden = visibleImages.length > 0;
+  grid.querySelectorAll('img').forEach(img => img.addEventListener('load', () => img.closest('.gallery-card').classList.add('loaded'), { once:true }));
 }
-function update(result = null) { expressionEl.textContent = pretty(expression || '0'); resultEl.textContent = result ?? (expression ? '…' : '0'); resultEl.classList.remove('pop'); void resultEl.offsetWidth; resultEl.classList.add('pop'); }
-function add(value) { const last = expression.at(-1); if ('+-*/^'.includes(value) && '+-*/^'.includes(last)) expression = expression.slice(0, -1); expression += value; update(); }
-function calculate() { if (!expression) return; try { const answer = format(evaluate(expression)); const shown = pretty(expression); history.unshift({ expression: shown, result: answer }); history = history.slice(0, 20); localStorage.setItem('novacalc-history', JSON.stringify(history)); renderHistory(); update(answer); expression = answer; } catch { resultEl.textContent = 'Error'; resultEl.classList.add('pop'); } }
-function applyFunction(fn) { if (!expression || /[+\-*/^(]$/.test(expression)) { expression += `${fn}(`; } else if (fn === 'square') expression += '^2'; else if (fn === 'cube') expression += '^3'; else if (fn === 'factorial') expression += '!'; else expression = `${fn}(${expression})`; update(); }
-function renderHistory() { const list = el('historyList'); if (!history.length) { list.innerHTML = '<p class="empty-history">No calculations yet.<br>Your results will appear here.</p>'; return; } list.innerHTML = history.map((item, i) => `<button class="history-item" data-history="${i}"><span class="history-expression">${item.expression}</span><span class="history-value">= ${item.result}</span></button>`).join(''); }
-function beep() { try { const audio = new AudioContext(); const oscillator = audio.createOscillator(), gain = audio.createGain(); oscillator.frequency.value = 420; gain.gain.setValueAtTime(.025, audio.currentTime); gain.gain.exponentialRampToValueAtTime(.001, audio.currentTime + .05); oscillator.connect(gain).connect(audio.destination); oscillator.start(); oscillator.stop(audio.currentTime + .05); } catch {} }
-function ripple(button, event) { const dot = document.createElement('i'), rect = button.getBoundingClientRect(); dot.className = 'ripple'; dot.style.width = dot.style.height = Math.max(rect.width,rect.height) + 'px'; dot.style.left = ((event?.clientX || rect.left + rect.width / 2) - rect.left) + 'px'; dot.style.top = ((event?.clientY || rect.top + rect.height / 2) - rect.top) + 'px'; button.append(dot); dot.addEventListener('animationend', () => dot.remove()); }
-keypad.addEventListener('click', (event) => { const button = event.target.closest('.key'); if (!button) return; ripple(button,event); beep(); if (button.dataset.value) add(button.dataset.value); else if (button.dataset.fn) applyFunction(button.dataset.fn); else if (button.dataset.action === 'clear') { expression = ''; update(); } else if (button.dataset.action === 'delete') { expression = expression.slice(0,-1); update(); } else if (button.dataset.action === 'sign') { expression = expression ? `-(${expression})` : '-'; update(); } else calculate(); });
-document.addEventListener('keydown', (event) => { const k = event.key; if ('0123456789.+-*/()%^'.includes(k)) { event.preventDefault(); add(k); } else if (k === 'Enter' || k === '=') { event.preventDefault(); calculate(); } else if (k === 'Backspace') { expression = expression.slice(0,-1); update(); } else if (k === 'Escape') { expression=''; update(); } });
-el('themeToggle').addEventListener('click', () => { document.body.classList.toggle('light'); el('themeIcon').textContent = document.body.classList.contains('light') ? '☀' : '☾'; });
-el('historyToggle').addEventListener('click', () => { const panel = el('historyPanel'); panel.classList.toggle('open'); panel.setAttribute('aria-hidden', !panel.classList.contains('open')); });
-el('clearHistory').addEventListener('click', () => { history=[]; localStorage.removeItem('novacalc-history'); renderHistory(); });
-el('historyList').addEventListener('click', (event) => { const item = event.target.closest('[data-history]'); if (!item) return; const saved = history[item.dataset.history]; expression = saved.result; update(saved.result); });
-el('copyButton').addEventListener('click', async () => { try { await navigator.clipboard.writeText(resultEl.textContent); el('copyButton').textContent='✓'; setTimeout(() => el('copyButton').textContent='⧉', 1200); } catch {} });
-window.addEventListener('load', () => setTimeout(() => el('loader').classList.add('hide'), 500)); renderHistory(); update();
+function showImage(index) {
+  if (!visibleImages.length) return;
+  currentIndex = (index + visibleImages.length) % visibleImages.length;
+  const image = visibleImages[currentIndex], lightboxImage = document.querySelector('#lightbox-image');
+  lightboxImage.classList.remove('image-visible');
+  lightboxImage.src = image.src.replace('w=900', 'w=1600'); lightboxImage.alt = image.title;
+  document.querySelector('#lightbox-title').textContent = image.title; document.querySelector('#lightbox-category').textContent = image.category;
+  document.querySelector('#image-counter').textContent = `${currentIndex + 1} / ${visibleImages.length}`;
+  requestAnimationFrame(() => lightboxImage.classList.add('image-visible'));
+}
+function openLightbox(index) { showImage(index); lightbox.classList.add('open'); lightbox.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden'; document.querySelector('#close-lightbox').focus(); }
+function closeLightbox() { lightbox.classList.remove('open'); lightbox.setAttribute('aria-hidden', 'true'); document.body.style.overflow = ''; }
+function ripple(event) { const target = event.currentTarget, dot = document.createElement('i'), bounds = target.getBoundingClientRect(); dot.className = 'ripple'; dot.style.width = dot.style.height = `${Math.max(bounds.width,bounds.height)}px`; dot.style.left = `${event.clientX - bounds.left}px`; dot.style.top = `${event.clientY - bounds.top}px`; target.append(dot); dot.addEventListener('animationend', () => dot.remove()); }
+
+grid.addEventListener('click', event => { const card = event.target.closest('.gallery-card'); if (card) openLightbox(Number(card.dataset.index)); });
+grid.addEventListener('keydown', event => { const card = event.target.closest('.gallery-card'); if (card && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openLightbox(Number(card.dataset.index)); } });
+document.querySelectorAll('.filter').forEach(button => button.addEventListener('click', () => { activeFilter = button.dataset.filter; document.querySelector('.filter.active').classList.remove('active'); button.classList.add('active'); renderGallery(); }));
+search.addEventListener('input', renderGallery);
+document.querySelector('#previous').addEventListener('click', () => showImage(currentIndex - 1)); document.querySelector('#next').addEventListener('click', () => showImage(currentIndex + 1)); document.querySelector('#close-lightbox').addEventListener('click', closeLightbox);
+document.addEventListener('keydown', event => { if (!lightbox.classList.contains('open')) return; if (event.key === 'Escape') closeLightbox(); if (event.key === 'ArrowLeft') showImage(currentIndex - 1); if (event.key === 'ArrowRight') showImage(currentIndex + 1); });
+lightbox.addEventListener('click', event => { if (event.target === lightbox) closeLightbox(); }); lightbox.addEventListener('touchstart', event => touchStart = event.changedTouches[0].screenX, {passive:true}); lightbox.addEventListener('touchend', event => { const moved = event.changedTouches[0].screenX - touchStart; if (Math.abs(moved) > 45) showImage(currentIndex + (moved > 0 ? -1 : 1)); }, {passive:true});
+const scrollTop = document.querySelector('#scroll-top'); window.addEventListener('scroll', () => scrollTop.classList.toggle('show', scrollY > 450), {passive:true}); scrollTop.addEventListener('click', () => window.scrollTo({top:0,behavior:'smooth'}));
+document.querySelector('#theme-toggle').addEventListener('click', () => { document.body.classList.toggle('light'); const light = document.body.classList.contains('light'); document.querySelector('#theme-toggle span').textContent = light ? '☀' : '☾'; document.querySelector('#theme-toggle').setAttribute('aria-label', `Switch to ${light ? 'dark' : 'light'} mode`); localStorage.setItem('vistara-theme', light ? 'light' : 'dark'); });
+document.querySelectorAll('.ripple-target').forEach(button => button.addEventListener('click', ripple)); if(localStorage.getItem('vistara-theme') === 'light') document.querySelector('#theme-toggle').click(); renderGallery(); window.addEventListener('load', () => setTimeout(() => document.querySelector('.page-loader').classList.add('done'), 500));
