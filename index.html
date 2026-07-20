@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1020" />
+  <meta name="description" content="A premium glassmorphism scientific calculator." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%237c3aed'/%3E%3Cpath d='M17 18h30v10H17zm0 17h12v12H17zm18 0h12v12H35z' fill='white' opacity='.95'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <title>BESTchoicecalc</title>
+</head>
+<body>
+  <div class="loader" id="loader" aria-label="Loading calculator"><div class="loader-mark">∑</div></div>
+  <div class="background" aria-hidden="true"><span class="blob blob-one"></span><span class="blob blob-two"></span><span class="blob blob-three"></span></div>
+
+  <main class="app-shell">
+    <section class="calculator" aria-label="Scientific calculator">
+      <header class="calculator-header">
+        <div class="brand"><span class="brand-mark">∑</span><span>Nova<span>Calc</span></span></div>
+        <div class="header-actions">
+          <button class="icon-button" id="historyToggle" aria-label="Show calculation history" title="Calculation history">⌁</button>
+          <button class="icon-button" id="themeToggle" aria-label="Toggle light theme" title="Toggle theme"><span id="themeIcon">☾</span></button>
+        </div>
+      </header>
+
+      <section class="display" aria-live="polite">
+        <div class="expression" id="expression">0</div>
+        <div class="result-row"><output class="result" id="result">0</output><button class="copy-button" id="copyButton" aria-label="Copy result" title="Copy result">⧉</button></div>
+      </section>
+
+      <div class="keypad" id="keypad">
+        <button class="key utility" data-action="clear">AC</button><button class="key utility" data-action="sign">+/-</button><button class="key utility" data-value="%">%</button><button class="key operator" data-value="/">÷</button>
+        <button class="key scientific" data-fn="sin">sin</button><button class="key scientific" data-fn="cos">cos</button><button class="key scientific" data-fn="tan">tan</button><button class="key operator" data-action="delete" aria-label="Delete">⌫</button>
+        <button class="key scientific" data-fn="sqrt">√</button><button class="key scientific" data-fn="square">x²</button><button class="key scientific" data-fn="cube">x³</button><button class="key operator" data-value="*">×</button>
+        <button class="key scientific" data-fn="log">log</button><button class="key scientific" data-fn="ln">ln</button><button class="key scientific" data-value="pi">π</button><button class="key operator" data-value="-">−</button>
+        <button class="key scientific" data-fn="factorial">n!</button><button class="key scientific" data-value="e">e</button><button class="key scientific" data-value="^">xʸ</button><button class="key operator" data-value="+">+</button>
+        <button class="key" data-value="7">7</button><button class="key" data-value="8">8</button><button class="key" data-value="9">9</button><button class="key bracket" data-value="(">(</button>
+        <button class="key" data-value="4">4</button><button class="key" data-value="5">5</button><button class="key" data-value="6">6</button><button class="key bracket" data-value=")">)</button>
+        <button class="key" data-value="1">1</button><button class="key" data-value="2">2</button><button class="key" data-value="3">3</button><button class="key equals" data-action="equals">=</button>
+        <button class="key zero" data-value="0">0</button><button class="key" data-value=".">.</button>
+      </div>
+      <p class="keyboard-hint">Use your keyboard for quick calculations</p>
+    </section>
+
+    <aside class="history-panel" id="historyPanel" aria-label="Calculation history" aria-hidden="true">
+      <div class="history-heading"><div><p>RECENT</p><h2>History</h2></div><button class="clear-history" id="clearHistory">Clear</button></div>
+      <div class="history-list" id="historyList"><p class="empty-history">No calculations yet.<br />Your results will appear here.</p></div>
+    </aside>
+  </main>
+  <footer> Created by <strong>Gautam Kumar</strong></footer>
+  <script src="script.js"></script>
+</body>
+</html>
